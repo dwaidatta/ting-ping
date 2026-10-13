@@ -613,6 +613,36 @@ main {
   transition: transform 0.15s ease;
 }
 
+/* Compact view (toggled for the whole grid): same stacked card, but shorter.
+   The big latency chart gives way to a strip of recent check outcomes. */
+.target-strip { display: none; }
+.targets-grid.collapsed-view .target-card { padding: 8px 12px; }
+.targets-grid.collapsed-view .target-meta { margin: 6px 0 4px; }
+.targets-grid.collapsed-view .result-line { margin: 0 0 4px; }
+.targets-grid.collapsed-view .uptime-bar-track,
+.targets-grid.collapsed-view .chart-wrap,
+.targets-grid.collapsed-view .chart-caption { display: none; }
+.targets-grid.collapsed-view .target-strip {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+.target-strip .strip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  box-sizing: border-box;
+}
+.target-strip .strip-dot.ok { background: var(--success); border-color: var(--success); }
+.target-strip .strip-dot.fail { background: var(--danger); border-color: var(--danger); }
+
+.target-card-head { display: contents; }
+.targets-grid.collapsed-view .target-status { order: 1; flex: 1 1 0; }
+.targets-grid.collapsed-view .target-meta { order: 2; margin: 0; gap: 10px; flex-shrink: 0; }
+.targets-grid.collapsed-view .target-card-actions { order: 3; }
+
 .target-card-head {
   display: flex;
   align-items: flex-start;

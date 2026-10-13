@@ -35,6 +35,37 @@ const targetsUI = (() => {
   let statusInfo = new Map(); // check code -> { label, description }
   const cards = new Map();
 
+  // One switch for the whole grid: minimal cards or full cards. Remembered per browser.
+  const COLLAPSED_KEY = "ting-ping.cardsCollapsed";
+  const btnToggleView = document.getElementById("btn-toggle-view");
+  let allCollapsed = false;
+  try {
+    allCollapsed = localStorage.getItem(COLLAPSED_KEY) === "1";
+  } catch {
+    /* storage unavailable — defaults to expanded */
+  }
+
+  function applyView() {
+    grid.classList.toggle("collapsed-view", allCollapsed);
+    btnToggleView.innerHTML = allCollapsed
+      ? '<i class="bi bi-arrows-expand"></i> expand all'
+      : '<i class="bi bi-arrows-collapse"></i> collapse all';
+    btnToggleView.title = allCollapsed ? "Show full details on every card" : "Show only the minimal info on every card";
+    try {
+      localStorage.setItem(COLLAPSED_KEY, allCollapsed ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+  }
+
+  btnToggleView.addEventListener("click", () => {
+    allCollapsed = !allCollapsed;
+    applyView();
+  });
+  applyView();
+
+  const STRIP_DOTS = 40;
+
   // Must match --beat-period in css/style.css.
   const BEAT_MS = 2400;
 
@@ -171,6 +202,7 @@ const targetsUI = (() => {
         )}</span>
       </div>
 
+      <div class="target-details">
       <div class="result-line" title="${esc(line.title)}">${line.html}</div>
 
       <div class="metric-row" title="Share of the last ${limits.buffer_size} checks that succeeded. Resets when the server restarts.">
@@ -181,6 +213,8 @@ const targetsUI = (() => {
 
       <div class="chart-wrap"><canvas></canvas></div>
       <div class="chart-caption">latency in ms, oldest &rarr; newest. Gaps are checks that never answered.</div>
+      </div>
+      <div class="target-strip" title="Outcome of the last ${STRIP_DOTS} checks, oldest → newest. Green = up, red = failed."></div>
     `;
 
     el.querySelector(".btn-edit").addEventListener("click", () => openEditModal(targetId));
@@ -202,10 +236,27 @@ const targetsUI = (() => {
       uptimeValue: el.querySelector(".uptime-value"),
       badge: el.querySelector(".badge"),
       enableSwitch: el.querySelector(".enable-switch"),
+      strip: el.querySelector(".target-strip"),
+      outcomes: buffer.map((r) => r.success),
       target,
     });
+    renderStrip(targetId);
     setStatus(targetId, status);
     updateEmptyState();
+  }
+
+  /** The last STRIP_DOTS check outcomes as dots; slots with no check yet stay dim. */
+  function renderStrip(targetId) {
+    const entry = cards.get(targetId);
+    if (!entry) return;
+    const recent = entry.outcomes.slice(-STRIP_DOTS);
+    const offset = STRIP_DOTS - recent.length;
+    let html = "";
+    for (let i = 0; i < STRIP_DOTS; i++) {
+      const ok = recent[i - offset];
+      html += `<span class="strip-dot ${ok === undefined ? "" : ok ? "ok" : "fail"}"></span>`;
+    }
+    entry.strip.innerHTML = html;
   }
 
   /** Drag-to-reorder for one card. The card is made draggable only for the
@@ -391,6 +442,10 @@ const targetsUI = (() => {
     entry.latencyText.classList.remove("flash");
     void entry.latencyText.offsetWidth;
     entry.latencyText.classList.add("flash");
+
+    entry.outcomes.push(result.success);
+    if (entry.outcomes.length > limits.buffer_size) entry.outcomes.shift();
+    renderStrip(targetId);
 
     charts.pushResult(targetId, result);
   }
