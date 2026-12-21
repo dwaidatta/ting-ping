@@ -28,57 +28,45 @@ const targetsUI = (() => {
     ping: "Sends an ICMP echo request and waits for the reply. Cheapest check, but plenty of healthy hosts and firewalls drop ICMP entirely.",
     tcp: "Opens a TCP connection to one port and closes it. Proves something is actually listening on that port, not just that the host answers.",
     http: "Issues an HTTP request and waits for a response. The only method that tells you the web service itself is serving, not merely that the box is up.",
-    dns: "Resolves the hostname to an address. Tests your resolver rather than the host &mdash; useful for catching DNS outages on their own.",
+    dns: "Resolves the hostname to an address. Tests your resolver rather than the host - useful for catching DNS outages on their own.",
   };
 
   let limits = { interval_min_s: 1, interval_max_s: 60, default_interval_s: 5, buffer_size: 60 };
   let statusInfo = new Map(); // check code -> { label, description }
   const cards = new Map();
 
-  // One switch for the whole grid: minimal cards or full cards. Remembered per browser.
-  const COLLAPSED_KEY = "ting-ping.cardsCollapsed";
-  const btnToggleView = document.getElementById("btn-toggle-view");
-  let allCollapsed = false;
+  // Three layouts of the same cards. Remembered per browser.
+  const VIEW_KEY = "ting-ping.view";
+  const VIEWS = ["big", "small", "list"];
+  const monitors = document.getElementById("monitors");
+  const viewButtons = document.querySelectorAll("#view-switch button");
+  const listHead = document.getElementById("list-head");
+  let view = "big";
   try {
-    allCollapsed = localStorage.getItem(COLLAPSED_KEY) === "1";
+    // the old "collapse all" preference maps onto the small view
+    view = localStorage.getItem(VIEW_KEY) || (localStorage.getItem("ting-ping.cardsCollapsed") === "1" ? "small" : "big");
   } catch {
-    /* storage unavailable — defaults to expanded */
+    /* storage unavailable, default to big */
   }
+  if (!VIEWS.includes(view)) view = "big";
 
-  function applyView() {
-    grid.classList.toggle("collapsed-view", allCollapsed);
-    btnToggleView.innerHTML = allCollapsed
-      ? '<i class="bi bi-arrows-expand"></i> expand all'
-      : '<i class="bi bi-arrows-collapse"></i> collapse all';
-    btnToggleView.title = allCollapsed ? "Show full details on every card" : "Show only the minimal info on every card";
+  function applyView(next) {
+    view = next;
+    monitors.className = `monitors view-${view}`;
+    viewButtons.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === view)));
     try {
-      localStorage.setItem(COLLAPSED_KEY, allCollapsed ? "1" : "0");
+      localStorage.setItem(VIEW_KEY, view);
     } catch {
       /* ignore */
     }
   }
 
-  btnToggleView.addEventListener("click", () => {
-    allCollapsed = !allCollapsed;
-    applyView();
-  });
-  applyView();
-
-  const STRIP_DOTS = 40;
-
-  // Must match --beat-period in css/style.css.
-  const BEAT_MS = 2400;
+  viewButtons.forEach((b) => b.addEventListener("click", () => applyView(b.dataset.view)));
+  applyView(view);
 
   let armedEl = null;   // card whose grip is held down, so a drag may begin
   let dragEl = null;    // card currently being dragged
   let orderBeforeDrag = [];
-
-  /** A negative animation-delay that starts every dot at the same point in the
-   *  beat, so cards created minutes apart still pulse in unison. The rate never
-   *  depends on the monitor's polling interval. */
-  function beatPhase() {
-    return `${(-(performance.now() % BEAT_MS) / 1000).toFixed(3)}s`;
-  }
 
   function esc(v) {
     return String(v).replace(/[&<>"']/g, (c) => ({
@@ -104,6 +92,7 @@ const targetsUI = (() => {
 
   function updateEmptyState() {
     emptyState.hidden = cards.size > 0;
+    listHead.hidden = cards.size === 0;
   }
 
   function methodLabel(method) {
@@ -156,16 +145,24 @@ const targetsUI = (() => {
     };
   }
 
-  function latencyText(result) {
-    if (!result || result.latency_ms === null || result.latency_ms === undefined) return "—";
-    return `${Math.round(result.latency_ms)} ms`;
+  function latencyHtml(result) {
+    if (!result || result.latency_ms === null || result.latency_ms === undefined) return "\u2014";
+    return `${Math.round(result.latency_ms)}<small>ms</small>`;
+  }
+
+  function checkTime(result) {
+    return new Date(result.ts * 1000).toLocaleTimeString([], { hour12: false });
+  }
+
+  function methodText(target) {
+    return `${methodLabel(target.method)} ${target.enabled ? `${target.interval_s}s` : "off"}`;
   }
 
   function buildCard(targetId, target, buffer, uptimeRatio) {
     const el = document.createElement("div");
-    el.className = "target-card enter";
+    el.className = "target-card";
     el.dataset.id = targetId;
-    el.draggable = false; // only draggable while the grip is actively held — see wireDrag()
+    el.draggable = false; // only draggable while the grip is actively held, see wireDrag()
 
     const lastResult = buffer.length ? buffer[buffer.length - 1] : null;
     const status = statusClassFor(target, lastResult);
@@ -173,90 +170,82 @@ const targetsUI = (() => {
     const line = resultLine(target.enabled ? lastResult : null);
 
     el.innerHTML = `
-      <div class="target-card-head">
-        <div class="target-status">
-          <span class="drag-handle" title="Drag to reorder"><i class="bi bi-grip-vertical"></i></span>
-          <span class="status-dot ${status}" style="--beat-phase:${beatPhase()}" title="${esc(statusTitle(status))}"><span class="dot-core"></span></span>
-          <div class="target-ident">
-            <div class="target-name" title="Monitor name">${esc(target.name)}</div>
-            <div class="target-host" title="Host being checked">${esc(target.host)}</div>
-          </div>
+      <div class="c-head">
+        <span class="drag-handle" title="Drag to reorder"><i class="bi bi-grip-vertical"></i></span>
+        <div class="c-id">
+          <div class="target-name" title="${esc(target.name)}">${esc(target.name)}</div>
+          <div class="target-host" title="Host being checked">${esc(target.host)}</div>
         </div>
-        <div class="target-card-actions">
-          <button type="button" class="enable-switch ${target.enabled ? "on" : ""}" role="switch"
-                  aria-checked="${target.enabled}" aria-label="Enable this monitor"
-                  title="Toggle polling for this monitor on or off">
-            <span class="enable-switch-knob"></span>
-          </button>
-          <button class="icon-btn btn-edit" aria-label="Edit"
+        <span class="state"><span class="status-dot ${status}"><span class="dot-core"></span></span><span class="state-text"></span></span>
+        <div class="c-actions">
+          <button type="button" class="icon-btn btn-toggle"><i class="bi"></i></button>
+          <button type="button" class="icon-btn btn-edit" aria-label="Edit"
                   title="Edit or delete this monitor"><i class="bi bi-pencil"></i></button>
         </div>
       </div>
-
-      <div class="target-meta">
-        <span class="badge ${target.enabled ? "" : "disabled"}" title="${esc(targetSummary(target))}">${esc(
-      methodLabel(target.method)
-    )} &middot; ${target.interval_s}s${target.enabled ? "" : " &middot; off"}</span>
-        <span class="latency-text" title="Round-trip time of the most recent check">${latencyText(
-          lastResult
-        )}</span>
+      <div class="c-metrics">
+        <div class="metric c-latency" title="Round-trip time of the most recent check">
+          <span class="metric-name">latency</span>
+          <span class="latency-text ${lastResult?.latency_ms == null ? "na" : ""}">${latencyHtml(lastResult)}</span>
+        </div>
+        <div class="metric c-uptime" title="Share of the last ${limits.buffer_size} checks that succeeded. Resets when the server restarts.">
+          <span class="metric-name">uptime</span>
+          <span class="uptime-value">${pct === null ? "\u2014" : `${pct}<small>%</small>`}</span>
+        </div>
+        <div class="metric c-peak" title="Slowest answer in the last ${limits.buffer_size} checks">
+          <span class="metric-name">peak</span>
+          <span class="peak-value">\u2014</span>
+        </div>
+        <div class="metric c-method">
+          <span class="metric-name">check</span>
+          <span class="method-text m-${esc(target.method)}" title="${esc(targetSummary(target))}">${esc(methodText(target))}</span>
+        </div>
       </div>
-
-      <div class="target-details">
-      <div class="result-line" title="${esc(line.title)}">${line.html}</div>
-
-      <div class="metric-row" title="Share of the last ${limits.buffer_size} checks that succeeded. Resets when the server restarts.">
-        <span>uptime &middot; last ${limits.buffer_size} checks</span>
-        <span class="uptime-value">${pct === null ? "no data" : `${pct}%`}</span>
+      <div class="c-graph" title="Last ${limits.buffer_size} checks, newest on the right. Red means the check failed.">
+        <canvas role="img" aria-label="Latency of recent checks"></canvas>
+        <span class="graph-max"></span>
       </div>
-      <div class="uptime-bar-track"><div class="uptime-bar-fill" style="width:${pct ?? 0}%"></div></div>
-
-      <div class="chart-wrap"><canvas></canvas></div>
-      <div class="chart-caption">latency in ms, oldest &rarr; newest. Gaps are checks that never answered.</div>
+      <div class="c-foot">
+        <div class="result-line" title="${esc(line.title)}">${line.html}</div>
+        <span class="c-time" title="Time of the most recent check">${lastResult ? checkTime(lastResult) : ""}</span>
       </div>
-      <div class="target-strip" title="Outcome of the last ${STRIP_DOTS} checks, oldest → newest. Green = up, red = failed."></div>
     `;
 
     el.querySelector(".btn-edit").addEventListener("click", () => openEditModal(targetId));
-    el.querySelector(".enable-switch").addEventListener("click", () => toggleEnabled(targetId));
-    el.addEventListener("animationend", (e) => {
-      if (e.animationName === "card-enter") el.classList.remove("enter");
-    });
+    el.querySelector(".btn-toggle").addEventListener("click", () => toggleEnabled(targetId));
     wireDrag(el);
 
     grid.appendChild(el);
-    charts.createChartFor(targetId, el.querySelector("canvas"), buffer);
+    const peakEl = el.querySelector(".peak-value");
+    const maxEl = el.querySelector(".graph-max");
+    charts.createChartFor(targetId, el.querySelector("canvas"), buffer, (peak, ceiling) => {
+      peakEl.innerHTML = peak === null ? "\u2014" : `${Math.round(peak)}<small>ms</small>`;
+      maxEl.textContent = `${ceiling} ms`;
+    });
 
     cards.set(targetId, {
       el,
       dot: el.querySelector(".status-dot"),
+      stateText: el.querySelector(".state-text"),
       latencyText: el.querySelector(".latency-text"),
       resultLine: el.querySelector(".result-line"),
-      uptimeFill: el.querySelector(".uptime-bar-fill"),
       uptimeValue: el.querySelector(".uptime-value"),
-      badge: el.querySelector(".badge"),
-      enableSwitch: el.querySelector(".enable-switch"),
-      strip: el.querySelector(".target-strip"),
-      outcomes: buffer.map((r) => r.success),
+      method: el.querySelector(".method-text"),
+      time: el.querySelector(".c-time"),
+      toggle: el.querySelector(".btn-toggle"),
       target,
     });
-    renderStrip(targetId);
+    setToggle(cards.get(targetId), target.enabled);
     setStatus(targetId, status);
     updateEmptyState();
   }
 
-  /** The last STRIP_DOTS check outcomes as dots; slots with no check yet stay dim. */
-  function renderStrip(targetId) {
-    const entry = cards.get(targetId);
-    if (!entry) return;
-    const recent = entry.outcomes.slice(-STRIP_DOTS);
-    const offset = STRIP_DOTS - recent.length;
-    let html = "";
-    for (let i = 0; i < STRIP_DOTS; i++) {
-      const ok = recent[i - offset];
-      html += `<span class="strip-dot ${ok === undefined ? "" : ok ? "ok" : "fail"}"></span>`;
-    }
-    entry.strip.innerHTML = html;
+  /** The pause / resume button shows what pressing it will do. */
+  function setToggle(entry, enabled) {
+    const label = enabled ? "Pause this monitor" : "Resume this monitor";
+    entry.toggle.title = label;
+    entry.toggle.setAttribute("aria-label", label);
+    entry.toggle.querySelector("i").className = enabled ? "bi bi-pause-fill" : "bi bi-play-fill";
   }
 
   /** Drag-to-reorder for one card. The card is made draggable only for the
@@ -298,7 +287,8 @@ const targetsUI = (() => {
       e.dataTransfer.dropEffect = "move";
 
       const rect = el.getBoundingClientRect();
-      const before = e.clientX < rect.left + rect.width / 2;
+      const before =
+        view === "list" ? e.clientY < rect.top + rect.height / 2 : e.clientX < rect.left + rect.width / 2;
       grid.insertBefore(dragEl, before ? el : el.nextSibling);
     });
 
@@ -340,6 +330,7 @@ const targetsUI = (() => {
   }
 
   function renderAll(snapshot) {
+    cards.forEach((_, id) => charts.destroyChart(id));
     grid.innerHTML = "";
     cards.clear();
     Object.entries(snapshot).forEach(([id, entry]) => {
@@ -354,7 +345,7 @@ const targetsUI = (() => {
     const entry = cards.get(targetId);
     if (!entry) return;
     const t = entry.target;
-    entry.enableSwitch.disabled = true;
+    entry.toggle.disabled = true;
     try {
       await api.updateTarget(targetId, {
         name: t.name,
@@ -369,7 +360,7 @@ const targetsUI = (() => {
     } catch (err) {
       notify.toast(err.message || "The monitor's state was not changed.", { title: "Failed to toggle monitor" });
     } finally {
-      entry.enableSwitch.disabled = false;
+      entry.toggle.disabled = false;
     }
   }
 
@@ -377,13 +368,10 @@ const targetsUI = (() => {
     const existing = cards.get(target.id);
     if (existing) {
       existing.target = target;
-      existing.badge.innerHTML = `${esc(methodLabel(target.method))} &middot; ${target.interval_s}s${
-        target.enabled ? "" : " &middot; off"
-      }`;
-      existing.badge.title = targetSummary(target);
-      existing.badge.classList.toggle("disabled", !target.enabled);
-      existing.enableSwitch.classList.toggle("on", target.enabled);
-      existing.enableSwitch.setAttribute("aria-checked", target.enabled);
+      existing.method.textContent = methodText(target);
+      existing.method.title = targetSummary(target);
+      existing.method.className = `method-text m-${target.method}`;
+      setToggle(existing, target.enabled);
       existing.el.querySelector(".target-name").textContent = target.name;
       existing.el.querySelector(".target-host").textContent = target.host;
       if (!target.enabled) {
@@ -410,6 +398,7 @@ const targetsUI = (() => {
     if (!entry) return;
     entry.dot.className = `status-dot ${status}`;
     entry.dot.title = statusTitle(status);
+    entry.stateText.textContent = status === "unknown" ? "idle" : status;
     entry.el.classList.remove("is-up", "is-down", "is-unknown");
     entry.el.classList.add(`is-${status}`);
   }
@@ -421,31 +410,23 @@ const targetsUI = (() => {
     const status = entry.target.enabled ? (result.success ? "up" : "down") : "unknown";
     setStatus(targetId, status);
 
-    entry.latencyText.textContent = latencyText(result);
+    entry.latencyText.innerHTML = latencyHtml(result);
     entry.latencyText.classList.toggle("na", result.latency_ms === null || result.latency_ms === undefined);
 
     const line = resultLine(result);
     entry.resultLine.innerHTML = line.html;
     entry.resultLine.title = line.title;
+    entry.time.textContent = checkTime(result);
 
     const pct = uptimePercent(uptimeRatio);
     if (pct !== null) {
-      entry.uptimeFill.style.width = `${pct}%`;
-      entry.uptimeValue.textContent = `${pct}%`;
+      entry.uptimeValue.innerHTML = `${pct}<small>%</small>`;
     }
 
     // One-shot ping ripple: restarted by hand so consecutive results each animate.
     entry.dot.classList.remove("ping");
     void entry.dot.offsetWidth;
     entry.dot.classList.add("ping");
-
-    entry.latencyText.classList.remove("flash");
-    void entry.latencyText.offsetWidth;
-    entry.latencyText.classList.add("flash");
-
-    entry.outcomes.push(result.success);
-    if (entry.outcomes.length > limits.buffer_size) entry.outcomes.shift();
-    renderStrip(targetId);
 
     charts.pushResult(targetId, result);
   }
@@ -467,7 +448,7 @@ const targetsUI = (() => {
 
   function openAddModal() {
     resetForm();
-    modalTitle.innerHTML = '<span class="sigil">$</span> add monitor';
+    modalTitle.textContent = "add monitor";
     btnDelete.hidden = true;
     modal.hidden = false;
     fHost.focus();
@@ -479,7 +460,7 @@ const targetsUI = (() => {
     const t = entry.target;
 
     resetForm();
-    modalTitle.innerHTML = '<span class="sigil">$</span> edit monitor';
+    modalTitle.textContent = "edit monitor";
     fId.value = t.id;
     // A name that only mirrors the host was never typed by hand — leave the field
     // blank so it keeps tracking the host if the host is edited.

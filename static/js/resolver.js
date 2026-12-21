@@ -64,7 +64,7 @@ const resolverUI = (() => {
     const label = result.version === 6 ? "IPv6" : "IPv4";
     const body = result.hostname
       ? `<div class="resolve-group">
-          <div class="resolve-group-title">${label} &middot; PTR record</div>
+          <div class="resolve-group-title">${label} PTR record</div>
           <div class="ports-grid">
             <span class="port-chip open resolve-chip" data-addr="${esc(result.hostname)}" title="Resolve this hostname">
               ${esc(result.hostname)}

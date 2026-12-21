@@ -37,7 +37,7 @@ const notify = (() => {
       backdrop.innerHTML = `
         <div class="modal confirm-modal">
           <div class="modal-header">
-            <h2><span class="sigil">?</span> ${escapeHtml(title)}</h2>
+            <h2>${escapeHtml(title)}</h2>
           </div>
           <div class="modal-body">
             <p class="confirm-message">${escapeHtml(message)}</p>

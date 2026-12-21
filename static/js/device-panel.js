@@ -101,8 +101,8 @@ const devicePanel = (() => {
     const blocks = [];
 
     blocks.push(
-      block("machine", "The host this monitor is running on.", [
-        kv("hostname", host.hostname, "Name this machine answers to on the local network."),
+      block("machine", "The device TingPing is running on.", [
+        kv("hostname", host.hostname, "Name this device answers to on the local network."),
         kv("os", host.os, "Operating system and release the checks are running under."),
         kv("uptime", fmtUptime(host.uptime_s), "Time since last boot. A recent reboot explains counters starting from zero."),
         kv("dns suffix", host.dns_suffix, "Domain automatically appended to unqualified hostnames, if the network sets one."),
@@ -113,7 +113,7 @@ const devicePanel = (() => {
       block("connectivity", "Does traffic actually get out, and how far.", [
         kv(
           "gateway",
-          gwReach.text ? `${gwReach.text}${fmtMs(gw.latency_ms) ? ` · ${fmtMs(gw.latency_ms)}` : ""}` : null,
+          gwReach.text ? `${gwReach.text}${fmtMs(gw.latency_ms) ? `, ${fmtMs(gw.latency_ms)}` : ""}` : null,
           `TCP probe against the router. Unreachable means the fault is local, before the internet.${
             gw.detail ? ` Last probe: ${esc(gw.detail)}.` : ""
           }`,
@@ -121,7 +121,7 @@ const devicePanel = (() => {
         ),
         kv(
           "internet",
-          netReach.text ? `${netReach.text}${fmtMs(net.latency_ms) ? ` · ${fmtMs(net.latency_ms)}` : ""}` : null,
+          netReach.text ? `${netReach.text}${fmtMs(net.latency_ms) ? `, ${fmtMs(net.latency_ms)}` : ""}` : null,
           `Probe to <code>${esc(net.probe || "an external host")}</code>, past your router. Up here with a dead gateway is impossible; the reverse means your ISP is the problem.`,
           netReach.tone
         ),
@@ -161,8 +161,8 @@ const devicePanel = (() => {
     );
 
     blocks.push(
-      block("ipv4", "This machine&rsquo;s IPv4 identity on the local network.", [
-        kv("address", ipv4.address, "The address this machine holds on the active network."),
+      block("ipv4", "This device&rsquo;s IPv4 identity on the local network.", [
+        kv("address", ipv4.address, "The address this device holds on the active network."),
         kv("subnet mask", ipv4.netmask, "Which part of the address is the network &mdash; it defines who counts as a local neighbour."),
         kv("network", ipv4.cidr, "The same subnet in CIDR form: the range of addresses reachable without the router."),
         kv("gateway", ipv4.gateway, "The router every packet bound for the internet is handed to."),
@@ -192,12 +192,12 @@ const devicePanel = (() => {
         kv(
           "servers",
           (dns.servers || []).join(", "),
-          "Resolvers this adapter is configured to ask. A <code>127.x</code> address means a resolver running on this machine (Pi-hole, AdGuard, a VPN client) is intercepting lookups first."
+          "Resolvers this adapter is configured to ask. A <code>127.x</code> address means a resolver running on this device (Pi-hole, AdGuard, a VPN client) is intercepting lookups first."
         ),
         kv(
           "lookup test",
           dnsOk.text
-            ? `${dnsOk.text}${fmtMs(dns.test?.latency_ms) ? ` · ${fmtMs(dns.test.latency_ms)}` : ""}`
+            ? `${dnsOk.text}${fmtMs(dns.test?.latency_ms) ? `, ${fmtMs(dns.test.latency_ms)}` : ""}`
             : null,
           `A live resolution of <code>${esc(dns.test?.host || "a known host")}</code>${
             dns.test?.resolved?.length ? `, which returned ${esc(dns.test.resolved.join(", "))}` : ""
@@ -226,7 +226,7 @@ const devicePanel = (() => {
           kv("bssid", wifi.bssid, "MAC address of the specific access point you are on &mdash; useful when roaming between several."),
           kv("signal", wifi.signal, "Signal strength as a percentage. Below roughly 50% expect retransmits and jitter."),
           kv("radio", wifi.radio, "802.11 generation in use, e.g. 802.11ax is Wi-Fi 6."),
-          kv("band / channel", [wifi.band, wifi.channel].filter(Boolean).join(" · "), "Frequency band and channel. A crowded 2.4 GHz channel is a common cause of erratic latency."),
+          kv("band / channel", [wifi.band, wifi.channel].filter(Boolean).join(", "), "Frequency band and channel. A crowded 2.4 GHz channel is a common cause of erratic latency."),
           kv("rate rx / tx", [wifi.rx_mbps, wifi.tx_mbps].filter(Boolean).join(" / "), "Currently negotiated receive and transmit rates in Mbps."),
           kv("security", wifi.auth, "Authentication in use on this network."),
         ])

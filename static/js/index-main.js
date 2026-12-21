@@ -31,15 +31,44 @@ const dashStats = (() => {
     document.getElementById("stat-uptime").textContent =
       uptimeCount ? `${Math.round((uptimeSum / uptimeCount) * 100)}%` : "n/a";
 
-    const meta = document.getElementById("dash-monitors-meta");
-    if (total === 0) {
-      meta.innerHTML = "no monitors defined yet";
-    } else {
-      meta.innerHTML =
-        `<span class="${up ? "ok" : ""}">${up} up</span> &middot; ` +
-        `<span class="${down ? "bad" : ""}">${down} down</span> &middot; ` +
-        `${unknown} idle`;
+    renderBoard();
+  }
+
+  /** One cell per monitor. Cells are kept and updated so a ping can animate. */
+  function renderBoard() {
+    const board = document.getElementById("board");
+    document.getElementById("board-empty").hidden = targets.size > 0;
+    for (const cell of [...board.children]) {
+      if (!targets.has(cell.dataset.id)) cell.remove();
     }
+    for (const [id, entry] of targets) {
+      let cell = board.querySelector(`[data-id="${CSS.escape(id)}"]`);
+      if (!cell) {
+        cell = document.createElement("a");
+        cell.className = "board-cell";
+        cell.href = "/monitor";
+        cell.dataset.id = id;
+        cell.innerHTML =
+          '<span class="status-dot unknown"><span class="dot-core"></span></span>' +
+          '<span class="board-name"></span><span class="board-latency"></span>';
+        board.appendChild(cell);
+      }
+      const status = statusOf(entry);
+      const dot = cell.querySelector(".status-dot");
+      dot.classList.remove("up", "down", "unknown");
+      dot.classList.add(status);
+      cell.querySelector(".board-name").textContent = entry.name;
+      cell.querySelector(".board-latency").textContent =
+        status === "unknown" ? "idle" : status === "down" ? "down" : entry.latency != null ? `${Math.round(entry.latency)} ms` : "up";
+    }
+  }
+
+  function ping(id) {
+    const dot = document.querySelector(`#board [data-id="${CSS.escape(id)}"] .status-dot`);
+    if (!dot) return;
+    dot.classList.remove("ping");
+    void dot.offsetWidth;
+    dot.classList.add("ping");
   }
 
   function loadFromState(state) {
@@ -49,6 +78,8 @@ const dashStats = (() => {
       targets.set(id, {
         enabled: entry.target.enabled,
         success: last ? last.success : null,
+        name: entry.target.name,
+        latency: last ? last.latency_ms : null,
         uptimeRatio: entry.uptime_ratio,
       });
     }
@@ -60,7 +91,9 @@ const dashStats = (() => {
     if (!entry) return;
     entry.success = result.success;
     entry.uptimeRatio = uptimeRatio;
+    entry.latency = result.latency_ms;
     render();
+    ping(id);
   }
 
   function upsertFromEvent(target) {
@@ -68,6 +101,8 @@ const dashStats = (() => {
     targets.set(target.id, {
       enabled: target.enabled,
       success: existing ? existing.success : null,
+      name: target.name,
+      latency: existing ? existing.latency : null,
       uptimeRatio: existing ? existing.uptimeRatio : null,
     });
     render();
@@ -90,8 +125,8 @@ function renderDeviceMeta(data) {
   const netText = net.reachable === true ? "online" : net.reachable === false ? "offline" : "unknown";
   const ifaceText = iface.isup === true ? "up" : iface.isup === false ? "down" : "unknown";
   meta.innerHTML =
-    `internet <span class="${netTone}">${netText}</span> &middot; ` +
-    `adapter <span class="${ifaceTone}">${ifaceText}</span>`;
+    `<span>internet <span class="${netTone}">${netText}</span></span>` +
+    `<span>adapter <span class="${ifaceTone}">${ifaceText}</span></span>`;
 }
 
 async function loadDashboard() {

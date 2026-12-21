@@ -7,6 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="/static/ting-ping-icon.svg">
   <link rel="stylesheet" href="/static/vendor/bootstrap-icons/bootstrap-icons.css">
   <link rel="stylesheet" href="/static/css/style.css">
+  <script src="/static/js/theme.js"></script>
 </head>
 <body>
   <header class="app-header" id="app-header"></header>
@@ -16,16 +17,14 @@
 
     <div class="app-content">
       <main>
-    <section class="panel resolver-panel">
-      <div class="panel-header">
-        <div class="panel-title">
-          <h2><span class="sigil">##</span> ip_resolver</h2>
-          <p class="panel-desc">
-            Resolves a hostname to its IPv4 and IPv6 addresses, or an address back to its
-            hostname &mdash; whichever the query looks like. Nothing here is persisted.
-          </p>
-        </div>
+    <header class="page-head">
+      <div>
+        <h1>ip resolver</h1>
+        <p>A hostname to its IPv4 and IPv6 addresses, or an address back to its hostname.</p>
       </div>
+    </header>
+
+    <section class="panel resolver-panel">
 
       <div class="panel-body">
         <form id="resolver-form" class="scan-form">
@@ -47,9 +46,6 @@
 
         <div id="resolver-results">
           <div id="resolver-empty" class="empty-state">
-            <pre class="ascii">┌─────────────────────────┐
-│  no lookup run yet      │
-└─────────────────────────┘</pre>
             <p>Enter a hostname or address above and resolve it.</p>
           </div>
           <div id="resolver-output" hidden></div>

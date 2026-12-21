@@ -7,6 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="/static/ting-ping-icon.svg">
   <link rel="stylesheet" href="/static/vendor/bootstrap-icons/bootstrap-icons.css">
   <link rel="stylesheet" href="/static/css/style.css">
+  <script src="/static/js/theme.js"></script>
 </head>
 <body>
   <header class="app-header" id="app-header"></header>
@@ -16,34 +17,26 @@
 
     <div class="app-content">
       <main>
-    <div class="page-toolbar">
-      <button id="btn-refresh-device" class="btn btn-primary" title="Re-read this machine's network stack right now. The panel already loads by itself when the page opens.">
-        <i class="bi bi-arrow-clockwise"></i> refresh device
-      </button>
-    </div>
+    <header class="page-head">
+      <div>
+        <h1>device status</h1>
+        <p>Read from this device&rsquo;s own network stack. Only the public identity block leaves your network. Set <code>TP_PUBLIC_IP_LOOKUP=0</code> to switch it off.</p>
+      </div>
+      <div class="page-actions">
+        <span id="device-stamp" class="stamp" title="Local time this snapshot was taken."></span>
+        <button id="btn-toggle-device" type="button" class="icon-btn" aria-label="Collapse device status"
+                title="Collapse or expand the details">
+          <i class="bi bi-chevron-up"></i>
+        </button>
+        <button id="btn-refresh-device" type="button" class="btn btn-primary" title="Re-read this device's network stack now.">
+          <i class="bi bi-arrow-clockwise"></i> refresh device
+        </button>
+      </div>
+    </header>
 
     <section id="device-panel" class="panel device-panel">
-      <div class="panel-header">
-        <div class="panel-title">
-          <h2><span class="sigil">##</span> device_status</h2>
-          <p class="panel-desc">
-            Read from this machine&rsquo;s own network stack &mdash; <code>ipconfig</code>, the adapter
-            counters and live probes. Loads automatically when the page opens; <code>refresh device</code>
-            re-reads it on demand. The public-identity block is the one part that leaves your network:
-            it asks an external service how your address looks from outside. Set
-            <code>TP_PUBLIC_IP_LOOKUP=0</code> to switch that off.
-          </p>
-        </div>
-        <div class="panel-header-right">
-          <span id="device-stamp" class="stamp" title="Local time this snapshot was taken."></span>
-          <button id="btn-toggle-device" class="icon-btn" aria-label="Collapse device status"
-                  title="Collapse or expand this panel">
-            <i class="bi bi-chevron-up"></i>
-          </button>
-        </div>
-      </div>
       <div id="device-panel-body" class="panel-body">
-        <p class="muted"><i class="bi bi-hourglass-split"></i> reading interfaces&hellip;</p>
+        <p class="loading"><span class="spinner"></span> reading interfaces</p>
       </div>
     </section>
       </main>

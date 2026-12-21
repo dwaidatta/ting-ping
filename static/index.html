@@ -7,6 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="/static/ting-ping-icon.svg">
   <link rel="stylesheet" href="/static/vendor/bootstrap-icons/bootstrap-icons.css">
   <link rel="stylesheet" href="/static/css/style.css">
+  <script src="/static/js/theme.js"></script>
 </head>
 <body>
   <header class="app-header" id="app-header"></header>
@@ -16,93 +17,52 @@
 
     <div class="app-content">
       <main>
-    <section class="panel dash-panel">
-      <div class="panel-header">
-        <div class="panel-title">
-          <h2><span class="sigil">##</span> at a glance</h2>
-          <p class="panel-desc">
-            Live counts across every registered monitor. Updates as check results arrive &mdash;
-            nothing here is persisted beyond this page.
-          </p>
-        </div>
+    <header class="page-head">
+      <div>
+        <h1>overview</h1>
+        <p>This device&rsquo;s network, and how other hosts answer from here.</p>
       </div>
+    </header>
+
+    <div class="stat-strip">
+      <div class="stat-tile"><span class="stat-label">monitors</span><span id="stat-total" class="stat-value">&ndash;</span></div>
+      <div class="stat-tile stat-up"><span class="stat-label">up</span><span id="stat-up" class="stat-value">&ndash;</span></div>
+      <div class="stat-tile stat-down"><span class="stat-label">down</span><span id="stat-down" class="stat-value">&ndash;</span></div>
+      <div class="stat-tile"><span class="stat-label">idle</span><span id="stat-unknown" class="stat-value">&ndash;</span></div>
+      <div class="stat-tile"><span class="stat-label">avg uptime</span><span id="stat-uptime" class="stat-value">&ndash;</span></div>
+    </div>
+
+    <section class="panel">
+      <div class="panel-header"><h2>hosts</h2></div>
       <div class="panel-body">
-        <div id="stat-strip" class="stat-strip">
-          <div class="stat-tile">
-            <span id="stat-total" class="stat-value">&ndash;</span>
-            <span class="stat-label">monitors</span>
-          </div>
-          <div class="stat-tile stat-up">
-            <span id="stat-up" class="stat-value">&ndash;</span>
-            <span class="stat-label">up</span>
-          </div>
-          <div class="stat-tile stat-down">
-            <span id="stat-down" class="stat-value">&ndash;</span>
-            <span class="stat-label">down</span>
-          </div>
-          <div class="stat-tile stat-unknown">
-            <span id="stat-unknown" class="stat-value">&ndash;</span>
-            <span class="stat-label">idle</span>
-          </div>
-          <div class="stat-tile">
-            <span id="stat-uptime" class="stat-value">&ndash;</span>
-            <span class="stat-label">avg uptime</span>
-          </div>
-        </div>
+        <p id="board-empty" class="muted">No monitors yet. <a href="/monitor">Add one on the monitors page.</a></p>
+        <div id="board" class="board"></div>
       </div>
     </section>
 
-    <div id="dash-cards" class="dash-cards">
-      <a href="/monitor" class="dash-card">
-        <div class="dash-card-icon"><i class="bi bi-activity"></i></div>
-        <div class="dash-card-body">
-          <h3>monitors</h3>
-          <p class="dash-card-desc">Ping, TCP, HTTP and DNS checks polled on a fixed interval, with latency history and uptime per host.</p>
-          <div id="dash-monitors-meta" class="dash-card-meta muted">loading&hellip;</div>
-        </div>
-        <div class="dash-card-arrow"><i class="bi bi-arrow-right"></i></div>
-      </a>
-
-      <a href="/device" class="dash-card">
-        <div class="dash-card-icon"><i class="bi bi-hdd-network"></i></div>
-        <div class="dash-card-body">
-          <h3>device status</h3>
-          <p class="dash-card-desc">This machine&rsquo;s own network stack &mdash; interface, gateway, internet reachability, DNS and public identity.</p>
-          <div id="dash-device-meta" class="dash-card-meta muted">loading&hellip;</div>
-        </div>
-        <div class="dash-card-arrow"><i class="bi bi-arrow-right"></i></div>
-      </a>
-
-      <a href="/discovery" class="dash-card">
-        <div class="dash-card-icon"><i class="bi bi-search"></i></div>
-        <div class="dash-card-body">
-          <h3>discovery</h3>
-          <p class="dash-card-desc">Sweep a subnet for hosts that answer, or probe one host across a range of TCP ports.</p>
-          <div class="dash-card-meta muted">run on demand &middot; nothing persisted</div>
-        </div>
-        <div class="dash-card-arrow"><i class="bi bi-arrow-right"></i></div>
-      </a>
-
-      <a href="/traceroute" class="dash-card">
-        <div class="dash-card-icon"><i class="bi bi-signpost-split"></i></div>
-        <div class="dash-card-body">
-          <h3>traceroute</h3>
-          <p class="dash-card-desc">Trace the hop-by-hop path to a host, IPv4 or IPv6, with round-trip time at each hop.</p>
-          <div class="dash-card-meta muted">run on demand &middot; nothing persisted</div>
-        </div>
-        <div class="dash-card-arrow"><i class="bi bi-arrow-right"></i></div>
-      </a>
-
-      <a href="/resolver" class="dash-card">
-        <div class="dash-card-icon"><i class="bi bi-globe2"></i></div>
-        <div class="dash-card-body">
-          <h3>ip resolver</h3>
-          <p class="dash-card-desc">Resolve a hostname to its IPv4/IPv6 addresses, or an address back to its hostname.</p>
-          <div class="dash-card-meta muted">run on demand &middot; nothing persisted</div>
-        </div>
-        <div class="dash-card-arrow"><i class="bi bi-arrow-right"></i></div>
-      </a>
-    </div>
+    <section class="panel">
+      <div class="panel-header"><h2>tools</h2></div>
+      <nav class="tool-list">
+        <a href="/monitor" class="tool-row">
+          <i class="bi bi-activity"></i><h3>monitors</h3><p>Ping, TCP, HTTP and DNS checks from this device on a fixed interval, with latency history and uptime.</p><span></span>
+        </a>
+        <a href="/device" class="tool-row">
+          <i class="bi bi-hdd-network"></i><h3>device status</h3><p>This device&rsquo;s interface, gateway, internet reachability, DNS and public identity.</p><span id="dash-device-meta" class="tool-meta">loading&hellip;</span>
+        </a>
+        <a href="/discovery" class="tool-row">
+          <i class="bi bi-search"></i><h3>discovery</h3><p>Sweep a subnet from this device for hosts that answer, or probe one host&rsquo;s TCP ports.</p><span></span>
+        </a>
+        <a href="/traceroute" class="tool-row">
+          <i class="bi bi-signpost-split"></i><h3>traceroute</h3><p>The hop-by-hop path from this device to a host, with round-trip time at each hop.</p><span></span>
+        </a>
+        <a href="/resolver" class="tool-row">
+          <i class="bi bi-globe2"></i><h3>ip resolver</h3><p>A hostname to its addresses, or an address back to its hostname.</p><span></span>
+        </a>
+        <a href="/speedtest" class="tool-row">
+          <i class="bi bi-speedometer2"></i><h3>speed test</h3><p>Ping, jitter, download and upload throughput of this device&rsquo;s link.</p><span></span>
+        </a>
+      </nav>
+    </section>
       </main>
     </div>
   </div>

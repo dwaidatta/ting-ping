@@ -7,6 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="/static/ting-ping-icon.svg">
   <link rel="stylesheet" href="/static/vendor/bootstrap-icons/bootstrap-icons.css">
   <link rel="stylesheet" href="/static/css/style.css">
+  <script src="/static/js/theme.js"></script>
 </head>
 <body>
   <header class="app-header" id="app-header"></header>
@@ -16,15 +17,18 @@
 
     <div class="app-content">
       <main>
+    <header class="page-head">
+      <div>
+        <h1>discovery</h1>
+        <p>Find hosts and open ports, as seen from this device. Results are not saved.</p>
+      </div>
+    </header>
+
     <section class="panel discovery-panel">
       <div class="panel-header">
-        <div class="panel-title">
-          <h2><span class="sigil">##</span> network_discovery</h2>
-          <p class="panel-desc">
-            Sweeps an IPv4 subnet and lists every host that answers, with its hostname (when it
-            resolves) and round-trip time. Nothing is persisted &mdash; run it again whenever the
-            network changes.
-          </p>
+        <div>
+          <h2>network sweep</h2>
+          <p>Lists every host on an IPv4 subnet that answers, with hostname and round-trip time.</p>
         </div>
       </div>
 
@@ -36,7 +40,7 @@
             <div class="input-row">
               <input type="text" id="d-subnet" placeholder="192.168.1.0/24" autocomplete="off" spellcheck="false" required />
               <button type="button" id="btn-detect-subnet" class="btn btn-ghost"
-                      title="Fill in this machine's own subnet, read from its active adapter">
+                      title="Fill in this device's own subnet, read from its active adapter">
                 <i class="bi bi-crosshair"></i> use my subnet
               </button>
             </div>
@@ -57,9 +61,6 @@
 
         <div id="discovery-results">
           <div id="discovery-empty" class="empty-state">
-            <pre class="ascii">┌─────────────────────────┐
-│    no scan run yet      │
-└─────────────────────────┘</pre>
             <p>Enter a subnet above and run a scan to list hosts that respond.</p>
           </div>
           <div id="hosts-summary" class="scan-summary muted" hidden></div>
@@ -70,12 +71,9 @@
 
     <section id="portscan-panel" class="panel portscan-panel">
       <div class="panel-header">
-        <div class="panel-title">
-          <h2><span class="sigil">##</span> port_scan</h2>
-          <p class="panel-desc">
-            Probes one host across a set of TCP ports and reports which answer. Point it at any
-            IPv4 or IPv6 address &mdash; on your own network or beyond it.
-          </p>
+        <div>
+          <h2>port scan</h2>
+          <p>Reports which TCP ports answer on one IPv4 or IPv6 address.</p>
         </div>
       </div>
 
@@ -116,9 +114,6 @@
 
         <div id="portscan-results">
           <div id="portscan-empty" class="empty-state">
-            <pre class="ascii">┌─────────────────────────┐
-│    no scan run yet      │
-└─────────────────────────┘</pre>
             <p>Enter a host above and run a scan to see which ports answer.</p>
           </div>
           <div id="ports-summary" class="scan-summary muted" hidden></div>

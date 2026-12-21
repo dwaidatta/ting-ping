@@ -7,6 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="/static/ting-ping-icon.svg">
   <link rel="stylesheet" href="/static/vendor/bootstrap-icons/bootstrap-icons.css">
   <link rel="stylesheet" href="/static/css/style.css">
+  <script src="/static/js/theme.js"></script>
 </head>
 <body>
   <header class="app-header" id="app-header"></header>
@@ -16,16 +17,14 @@
 
     <div class="app-content">
       <main>
-    <section class="panel traceroute-panel">
-      <div class="panel-header">
-        <div class="panel-title">
-          <h2><span class="sigil">##</span> traceroute</h2>
-          <p class="panel-desc">
-            Traces the hop-by-hop path to a host, IPv4 or IPv6. Hops render as they answer &mdash;
-            nothing here is persisted, run it again whenever the route might have changed.
-          </p>
-        </div>
+    <header class="page-head">
+      <div>
+        <h1>traceroute</h1>
+        <p>The hop-by-hop path from this device to a host, over IPv4 or IPv6. Hops appear as they answer.</p>
       </div>
+    </header>
+
+    <section class="panel traceroute-panel">
 
       <div class="panel-body">
         <form id="traceroute-form" class="scan-form">
@@ -63,12 +62,10 @@
 
         <div id="traceroute-results">
           <div id="traceroute-empty" class="empty-state">
-            <pre class="ascii">┌─────────────────────────┐
-│    no trace run yet     │
-└─────────────────────────┘</pre>
             <p>Enter a host above and run a trace to see the path to it.</p>
           </div>
           <div id="traceroute-summary" class="scan-summary muted" hidden></div>
+          <div class="table-scroll">
           <table id="hop-table" class="hop-table" hidden>
             <thead>
               <tr>
@@ -76,10 +73,12 @@
                 <th>address</th>
                 <th>hostname</th>
                 <th colspan="3">round-trip time</th>
+                <th>average</th>
               </tr>
             </thead>
             <tbody id="hop-table-body"></tbody>
           </table>
+          </div>
         </div>
       </div>
     </section>

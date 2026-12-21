@@ -61,13 +61,13 @@ const discoveryUI = (() => {
         subnetInput.value = status.ipv4.cidr;
         discoveryError.hidden = true;
       } else {
-        notify.toast("This machine has no active IPv4 subnet to read.", {
+        notify.toast("This device has no active IPv4 subnet to read.", {
           title: "Could not detect subnet",
           tone: "warning",
         });
       }
     } catch (err) {
-      notify.toast(err.message || "Could not read this machine's network status.", {
+      notify.toast(err.message || "Could not read this device's network status.", {
         title: "Detect failed",
       });
     } finally {
@@ -194,13 +194,13 @@ const discoveryUI = (() => {
     portscanEmpty.hidden = list.length > 0;
     portsGrid.hidden = list.length === 0;
     portsSummary.hidden = list.length === 0;
-    portsSummary.textContent = `${esc(host)} · ${open.length} open / ${list.length} probed`;
+    portsSummary.textContent = `${host}: ${open.length} open / ${list.length} probed`;
 
     portsGrid.innerHTML = open
       .map(
         (p) => `
       <span class="port-chip open" title="${esc(p.service || "open")}">
-        ${esc(p.port)}${p.service ? ` &middot; ${esc(p.service)}` : ""}
+        ${esc(p.port)}${p.service ? ` ${esc(p.service)}` : ""}
       </span>`
       )
       .join("");

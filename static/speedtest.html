@@ -7,6 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="/static/ting-ping-icon.svg">
   <link rel="stylesheet" href="/static/vendor/bootstrap-icons/bootstrap-icons.css">
   <link rel="stylesheet" href="/static/css/style.css">
+  <script src="/static/js/theme.js"></script>
 </head>
 <body>
   <header class="app-header" id="app-header"></header>
@@ -16,17 +17,14 @@
 
     <div class="app-content">
       <main>
-    <section class="panel speedtest-panel">
-      <div class="panel-header">
-        <div class="panel-title">
-          <h2><span class="sigil">##</span> speed_test</h2>
-          <p class="panel-desc">
-            Measures latency, jitter, and download/upload throughput to a nearby Cloudflare edge
-            &mdash; the same network its own speed test page uses. Nothing here is persisted, run
-            it again whenever you want a fresh reading.
-          </p>
-        </div>
+    <header class="page-head">
+      <div>
+        <h1>speed test</h1>
+        <p>This device&rsquo;s latency, jitter, download and upload throughput, measured against Cloudflare or M-Lab.</p>
       </div>
+    </header>
+
+    <section class="panel speedtest-panel">
 
       <div class="panel-body">
         <div class="scan-actions">
@@ -57,29 +55,28 @@
           <div id="speed-bar-label" class="speed-bar-label"></div>
         </div>
 
+        <div id="speed-graph" class="speed-graph" hidden><canvas role="img" aria-label="Live throughput"></canvas></div>
+
         <div id="speedtest-empty" class="empty-state">
-          <pre class="ascii">┌─────────────────────────┐
-│    no test run yet      │
-└─────────────────────────┘</pre>
-          <p>Run a speed test to measure this machine's link to the internet.</p>
+          <p>Run a speed test to measure this device's link to the internet.</p>
         </div>
 
         <div id="speedtest-results" class="stat-strip" hidden>
           <div class="stat-tile" id="stat-ping">
-            <span class="stat-value" id="val-ping">&mdash;</span>
             <span class="stat-label">ping</span>
+            <span class="stat-value" id="val-ping">&mdash;</span>
           </div>
           <div class="stat-tile" id="stat-jitter">
-            <span class="stat-value" id="val-jitter">&mdash;</span>
             <span class="stat-label">jitter</span>
+            <span class="stat-value" id="val-jitter">&mdash;</span>
           </div>
           <div class="stat-tile" id="stat-download">
-            <span class="stat-value" id="val-download">&mdash;</span>
             <span class="stat-label">download</span>
+            <span class="stat-value" id="val-download">&mdash;</span>
           </div>
           <div class="stat-tile" id="stat-upload">
-            <span class="stat-value" id="val-upload">&mdash;</span>
             <span class="stat-label">upload</span>
+            <span class="stat-value" id="val-upload">&mdash;</span>
           </div>
         </div>
       </div>
@@ -94,6 +91,7 @@
   <script src="/static/js/notify.js"></script>
   <script src="/static/js/api.js"></script>
   <script src="/static/js/ws.js"></script>
+  <script src="/static/js/charts.js"></script>
   <script src="/static/js/speedtest.js"></script>
   <script src="/static/js/speedtest-main.js"></script>
 </body>

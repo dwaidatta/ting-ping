@@ -24,6 +24,10 @@ const speedtestUI = (() => {
 
   let controller = null;
 
+  // live throughput of the transfer in progress
+  const graphWrap = document.getElementById("speed-graph");
+  const graph = charts.create(graphWrap.querySelector("canvas"), { columns: 60, unit: "Mbps" });
+
   function setBusy(busy, label) {
     runBtn.disabled = busy;
     providerSelect.disabled = busy;
@@ -77,6 +81,8 @@ const speedtestUI = (() => {
     emptyEl.hidden = true;
     resultsEl.hidden = false;
     hideBar();
+    graphWrap.hidden = true;
+    graph.set([]);
     for (const el of phasesEl.querySelectorAll(".speed-phase")) {
       el.classList.remove("active", "done");
     }
@@ -96,12 +102,16 @@ const speedtestUI = (() => {
     return elapsedS > 0 ? (bytes * 8) / elapsedS / 1_000_000 : 0;
   }
 
+  function plot(event) {
+    graph.push({ value: liveMbps(event.bytes, event.elapsed_s), label: "" });
+  }
+
   function progressLabel(verb, event) {
     const speed = liveMbps(event.bytes, event.elapsed_s).toFixed(1);
     if (event.total != null) {
-      return `${verb}… ${mb(event.bytes)} / ${mb(event.total)} MB · ${speed} Mbps`;
+      return `${verb}… ${mb(event.bytes)} / ${mb(event.total)} MB at ${speed} Mbps`;
     }
-    return `${verb}… ${mb(event.bytes)} MB · ${speed} Mbps`;
+    return `${verb}… ${mb(event.bytes)} MB at ${speed} Mbps`;
   }
 
   function progressFraction(event) {
@@ -122,6 +132,10 @@ const speedtestUI = (() => {
           break;
         case "phase":
           setPhase(event.phase);
+          if (event.phase !== "ping") {
+            graphWrap.hidden = false;
+            graph.set([]);
+          }
           if (event.phase === "download") showBar("starting download…", 0);
           if (event.phase === "upload") showBar("starting upload…", 0);
           break;
@@ -132,6 +146,7 @@ const speedtestUI = (() => {
           break;
         case "download_progress":
           showBar(progressLabel("downloading", event), progressFraction(event));
+          plot(event);
           break;
         case "download":
           valDownload.textContent = event.mbps != null ? `${event.mbps.toFixed(1)} Mbps` : "—";
@@ -140,6 +155,7 @@ const speedtestUI = (() => {
           break;
         case "upload_progress":
           showBar(progressLabel("uploading", event), progressFraction(event));
+          plot(event);
           break;
         case "upload":
           valUpload.textContent = event.mbps != null ? `${event.mbps.toFixed(1)} Mbps` : "—";

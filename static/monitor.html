@@ -7,6 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="/static/ting-ping-icon.svg">
   <link rel="stylesheet" href="/static/vendor/bootstrap-icons/bootstrap-icons.css">
   <link rel="stylesheet" href="/static/css/style.css">
+  <script src="/static/js/theme.js"></script>
 </head>
 <body>
   <header class="app-header" id="app-header"></header>
@@ -16,39 +17,34 @@
 
     <div class="app-content">
       <main>
-    <div class="page-toolbar">
-      <button id="btn-add-target" class="btn btn-primary" title="Register a new host to poll on a fixed interval.">
-        <i class="bi bi-plus-lg"></i> add monitor
-      </button>
-      <button id="btn-toggle-view" class="btn" type="button"></button>
+    <header class="page-head">
+      <div>
+        <h1>monitors</h1>
+        <p>Checks run from this device while TingPing is running, so each result is what this device saw. History is kept in memory and resets when TingPing restarts.</p>
+      </div>
+      <div class="page-actions">
+        <div id="view-switch" class="segmented" role="group" aria-label="View">
+          <button type="button" data-view="big">big</button>
+          <button type="button" data-view="small">small</button>
+          <button type="button" data-view="list">list</button>
+        </div>
+        <button id="btn-add-target" type="button" class="btn btn-primary" title="Register a new host to poll on a fixed interval.">
+          <i class="bi bi-plus-lg"></i> add monitor
+        </button>
+      </div>
+    </header>
+
+    <div id="empty-state" class="panel empty-state">
+      <strong>no monitors yet</strong>
+      <p>Add a host to check it from this device with ping, TCP, HTTP or DNS.</p>
     </div>
 
-    <section class="panel monitors-panel">
-      <div class="panel-header">
-        <div class="panel-title">
-          <h2><span class="sigil">##</span> monitors</h2>
-          <p class="panel-desc">
-            One polling loop per host. Results are held in memory only &mdash; latency history and uptime
-            reset when the server restarts.
-          </p>
-        </div>
-        <div class="legend" title="What each status glyph means.">
-          <span class="legend-item"><span class="status-dot up"><span class="dot-core"></span></span> up &middot; last check passed</span>
-          <span class="legend-item"><span class="status-dot down"><span class="dot-core"></span></span> down &middot; last check failed</span>
-          <span class="legend-item"><span class="status-dot unknown"><span class="dot-core"></span></span> idle &middot; disabled or no data yet</span>
-        </div>
+    <div id="monitors" class="monitors view-big">
+      <div id="list-head" class="list-head" hidden>
+        <span></span><span>host</span><span>status</span><span>latency</span><span>uptime</span><span>peak</span><span>check</span><span>history</span><span>last result</span><span></span>
       </div>
-
-      <div class="panel-body">
-        <div id="empty-state" class="empty-state">
-          <pre class="ascii">┌─────────────────────────┐
-│   no monitors defined   │
-└─────────────────────────┘</pre>
-          <p>Add a host to start polling it. Ping, TCP, HTTP and DNS checks are supported.</p>
-        </div>
-        <div id="targets-grid" class="targets-grid"></div>
-      </div>
-    </section>
+      <div id="targets-grid" class="targets-grid"></div>
+    </div>
       </main>
     </div>
   </div>
@@ -56,7 +52,7 @@
   <div id="target-modal" class="modal-backdrop" hidden>
     <div class="modal">
       <div class="modal-header">
-        <h2 id="modal-title"><span class="sigil">$</span> add monitor</h2>
+        <h2 id="modal-title">add monitor</h2>
         <button id="btn-close-modal" class="icon-btn" aria-label="Close" title="Close without saving">
           <i class="bi bi-x-lg"></i>
         </button>
@@ -137,7 +133,6 @@
 
   <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
 
-  <script src="/static/vendor/chartjs/chart.umd.min.js"></script>
   <script src="/static/js/navbar.js"></script>
   <script src="/static/js/notify.js"></script>
   <script src="/static/js/api.js"></script>

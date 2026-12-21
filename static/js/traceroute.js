@@ -48,6 +48,21 @@ const tracerouteUI = (() => {
       .join("");
   }
 
+  function average(rtts) {
+    const answered = rtts.filter((r) => r != null);
+    return answered.length ? answered.reduce((a, b) => a + b, 0) / answered.length : 0;
+  }
+
+  /** Bars share one scale, so they are redrawn whenever a slower hop arrives. */
+  function scaleBars() {
+    const bars = [...tableBody.querySelectorAll(".hop-bar")];
+    const peak = Math.max(1, ...bars.map((b) => Number(b.dataset.rtt)));
+    bars.forEach((b) => {
+      const rtt = Number(b.dataset.rtt);
+      b.style.width = rtt ? `max(8px, ${(rtt / peak) * 100}%)` : "0";
+    });
+  }
+
   function hopRow(hop) {
     const reached = hop.reached ? " hop-reached" : "";
     const timedOut = hop.ip ? "" : " hop-timeout";
@@ -57,6 +72,7 @@ const tracerouteUI = (() => {
         <td class="hop-addr">${hop.ip ? esc(hop.ip) : "&mdash;"}</td>
         <td class="hop-host">${hop.hostname ? esc(hop.hostname) : hop.ip ? "unresolved" : "&mdash;"}</td>
         ${rttCells(hop.rtts_ms)}
+        <td class="hop-bar-cell"><span class="hop-bar" data-rtt="${average(hop.rtts_ms)}"></span></td>
       </tr>`;
   }
 
@@ -66,6 +82,7 @@ const tracerouteUI = (() => {
     const existing = tableBody.querySelector(`tr[data-hop="${hop.hop}"]`);
     if (existing) existing.outerHTML = hopRow(hop);
     else tableBody.insertAdjacentHTML("beforeend", hopRow(hop));
+    scaleBars();
   }
 
   function resetResults() {

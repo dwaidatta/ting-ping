@@ -9,7 +9,7 @@
     { href: "/device", icon: "bi-hdd-network", label: "device status" },
     { href: "/discovery", icon: "bi-search", label: "discovery" },
     { href: "/traceroute", icon: "bi-signpost-split", label: "traceroute" },
-    { href: "/resolver", icon: "bi-globe2", label: "resolver" },
+    { href: "/resolver", icon: "bi-globe2", label: "ip resolver" },
     { href: "/speedtest", icon: "bi-speedometer2", label: "speed test" },
   ];
 
@@ -32,18 +32,26 @@
       <button id="sidebar-mobile-toggle" class="icon-btn sidebar-mobile-btn" aria-label="Open menu" title="Open menu">
         <i class="bi bi-list"></i>
       </button>
-      <div class="brand">
-        <span class="brand-prompt">root@tingping</span><span class="brand-sep">:</span><span class="brand-path">~</span><span class="brand-caret">#</span>
-        <span class="brand-name">ting-ping</span>
-        <span class="brand-tag">network tool</span>
-      </div>
+      <a href="/" class="brand"><b>tingping</b>:<span class="brand-path">${path}</span>$<span class="brand-cursor"></span></a>
     </div>
 
     <div class="header-actions">
       <div id="link-status" class="link-status" title="Live websocket feed shared across pages, pushing check and device-status updates. If it drops, the page reconnects on its own.">
         <span class="link-dot"></span><span class="link-text">connecting</span>
       </div>
+      <button id="theme-toggle" type="button" class="icon-btn"></button>
     </div>`;
+
+  const themeBtn = document.getElementById("theme-toggle");
+  function labelThemeButton() {
+    const light = document.documentElement.dataset.theme === "light";
+    themeBtn.innerHTML = `<i class="bi ${light ? "bi-moon" : "bi-sun"}"></i>`;
+    themeBtn.title = light ? "Switch to dark mode" : "Switch to light mode";
+    themeBtn.setAttribute("aria-label", themeBtn.title);
+  }
+  themeBtn.addEventListener("click", () => window.tpTheme.toggle());
+  window.addEventListener("tp-theme", labelThemeButton);
+  labelThemeButton();
 
   sidebar.innerHTML = `
     <nav class="sidebar-nav">
@@ -56,15 +64,6 @@
         <i class="bi bi-chevron-double-left"></i>
       </button>
     </div>`;
-
-  // The sidebar sits below the topbar and is pinned to its own bottom edge
-  // (position: sticky/fixed with `top: var(--header-h)`), so it needs the
-  // topbar's real rendered height, not the CSS fallback.
-  function syncHeaderHeight() {
-    document.documentElement.style.setProperty("--header-h", `${header.offsetHeight}px`);
-  }
-  syncHeaderHeight();
-  window.addEventListener("resize", syncHeaderHeight);
 
   // ── desktop collapse/expand, persisted across pages ──────────────────
   const STORAGE_KEY = "tp-sidebar-collapsed";
@@ -91,13 +90,7 @@
   } catch (e) {
     /* localStorage unavailable (private mode, etc.) — default to expanded */
   }
-  // Restoring the persisted state on a fresh page load is not a user
-  // action — suppress the width transition so it doesn't visibly
-  // collapse/expand on every navigation, then re-enable it for later clicks.
-  sidebar.classList.add("no-transition");
   setCollapsed(storedCollapsed);
-  void sidebar.offsetWidth;
-  sidebar.classList.remove("no-transition");
 
   collapseBtn.addEventListener("click", () => {
     setCollapsed(!sidebar.classList.contains("collapsed"));
