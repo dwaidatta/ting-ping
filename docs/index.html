@@ -3,507 +3,235 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TingPing — self-hosted network monitoring</title>
-<meta name="description" content="TingPing is a free, open-source, self-hosted, real-time network monitoring dashboard. No database, no cloud, no bill.">
+<title>TingPing: network checks from your own machine</title>
+<meta name="description" content="TingPing is a free, open-source tool that checks this device's network and checks other hosts from this device. One Python process, results in your browser, no database and no account.">
 <link rel="icon" type="image/svg+xml" href="ting-ping-icon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@400;500&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 <style>
+  /* Same tokens as the app (static/css/style.css), so the site and the tool look like one product. */
   :root {
     color-scheme: dark;
-    --bg: #0b0f14;
-    --bg-alt: #0d1219;
-    --surface: #101720;
-    --surface-2: #141d28;
-    --border: #1e2a37;
-    --border-bright: #2b3c4e;
-    --text: #c9d6e2;
-    --text-bright: #e8f0f7;
-    --text-muted: #6e8496;
-    --text-dim: #4b5c6b;
-    --accent: #58d3ff;
-    --accent-2: #7ee8b8;
-    --violet: #a78bfa;
-    --pink: #f472b6;
-    --orange: #fb9d5c;
-    --accent-dim: #1d4c60;
-    --success: #46d17a;
-    --warning: #e3b341;
-    --danger: #ff5f56;
-    --radius: 10px;
+    --bg: #111418;
+    --chrome: #0c0f12;
+    --surface: #171b20;
+    --raised: #1c2127;
+    --hover: #232931;
+    --line: #252b33;
+    --line-strong: #353d47;
+    --t1: #e8ecf1;
+    --t2: #b7c0cb;
+    --t3: #8a94a3;
+    --t4: #5d6774;
+    --accent: #6cb4f5;
+    --on-accent: #0b1520;
+    --host: #5fc4b8;
+    --violet: #b69cf5;
+    --ok: #5ad39a;
+    --bad: #f27a76;
+    --warn: #e7b660;
 
-    --font-serif: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-    --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    --font-mono: "JetBrains Mono", "Cascadia Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: "Roboto", system-ui, sans-serif;
+    --mono: "Roboto Mono", ui-monospace, Consolas, monospace;
+    --radius: 4px;
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root {
+      color-scheme: light;
+      --bg: #f2f3f5;
+      --chrome: #e8eaee;
+      --surface: #ffffff;
+      --raised: #f6f7f9;
+      --hover: #eceff3;
+      --line: #e0e3e8;
+      --line-strong: #c7ccd4;
+      --t1: #12161b;
+      --t2: #38414c;
+      --t3: #5e6875;
+      --t4: #9aa3ad;
+      --accent: #1f62c4;
+      --on-accent: #ffffff;
+      --host: #11766c;
+      --violet: #6b46c1;
+      --ok: #147545;
+      --bad: #c2392f;
+      --warn: #965e00;
+    }
   }
 
   * { box-sizing: border-box; }
-
-  html { scrollbar-color: var(--border-bright) var(--bg); }
+  html { scrollbar-color: var(--line-strong) var(--bg); }
 
   body {
     margin: 0;
-    font-family: var(--font-sans);
-    background-color: var(--bg);
-    background-image:
-      linear-gradient(rgba(88, 211, 255, 0.035) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(88, 211, 255, 0.035) 1px, transparent 1px);
-    background-size: 32px 32px;
-    color: var(--text);
+    background: var(--bg);
+    color: var(--t2);
+    font: 15px/1.6 var(--sans);
+    font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
-    line-height: 1.6;
   }
 
+  h1, h2, h3 { margin: 0; color: var(--t1); font-family: var(--sans); font-weight: 500; }
+  p { margin: 0; }
   a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
+  code { padding: 1px 5px; border-radius: 3px; background: var(--raised); color: var(--host); font: 0.9em var(--mono); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  .wrap {
-    max-width: 980px;
-    margin: 0 auto;
-    padding: 0 24px;
-  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
 
-  header.topbar {
-    border-bottom: 1px solid var(--border);
-    background: rgba(13, 18, 25, 0.7);
-    backdrop-filter: blur(8px);
-    position: sticky;
-    top: 0;
-    z-index: 10;
-  }
+  /* ── top bar ── */
 
-  .topbar .wrap {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    height: 60px;
-  }
+  .topbar { position: sticky; top: 0; z-index: 10; background: var(--chrome); border-bottom: 1px solid var(--line); }
+  .topbar .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 56px; }
+  .brand { display: flex; align-items: center; gap: 10px; color: var(--t3); font: 14px var(--mono); }
+  .brand img { width: 22px; height: 22px; }
+  .brand b { color: var(--ok); font-weight: 500; }
+  .brand .path { color: var(--accent); }
+  .topbar nav { display: flex; align-items: center; gap: 24px; }
+  .topbar nav a { color: var(--t3); font: 14px var(--sans); }
+  .topbar nav a:hover { color: var(--t1); text-decoration: none; }
 
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-family: var(--font-serif);
-    font-weight: 600;
-    font-size: 1.08rem;
-    color: var(--text-bright);
-    letter-spacing: 0.2px;
-  }
-
-  .brand img { width: 26px; height: 26px; border-radius: 6px; }
-
-  .topbar nav { display: flex; align-items: center; }
-
-  .topbar nav a {
-    color: var(--text-muted);
-    margin-left: 26px;
-    font-size: 14px;
-    font-weight: 500;
-  }
-  .topbar nav a:hover { color: var(--text-bright); text-decoration: none; }
-
-  .topbar nav a.star {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--text-bright);
-    border: 1px solid var(--border-bright);
-    padding: 6px 12px;
-    border-radius: 999px;
-    transition: border-color 0.15s ease, color 0.15s ease;
-  }
-  .topbar nav a.star:hover { border-color: var(--accent); color: var(--accent); }
-
-  /* ---------- hero ---------- */
-
-  .hero {
-    position: relative;
-    padding: 132px 0 64px;
-    text-align: center;
-    overflow-x: hidden;
-  }
-
-  .hero::before,
-  .hero::after {
-    content: "";
-    position: absolute;
-    width: 420px;
-    height: 420px;
-    border-radius: 50%;
-    filter: blur(110px);
-    opacity: 0.16;
-    z-index: -1;
-    pointer-events: none;
-  }
-  .hero::before {
-    background: linear-gradient(135deg, var(--accent), var(--violet));
-    top: -180px;
-    left: 50%;
-    transform: translateX(-65%);
-  }
-  .hero::after {
-    background: linear-gradient(135deg, var(--pink), var(--orange));
-    top: -40px;
-    left: 50%;
-    transform: translateX(25%);
-    opacity: 0.12;
-  }
-
-  .badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-family: var(--font-mono);
-    font-size: 12.5px;
-    letter-spacing: 0.02em;
-    color: var(--accent-2);
-    background: linear-gradient(100deg, rgba(88, 211, 255, 0.1), rgba(167, 139, 250, 0.1));
-    border: 1px solid rgba(167, 139, 250, 0.32);
-    padding: 6px 13px;
-    border-radius: 999px;
-    margin-bottom: 26px;
-  }
-  .badge i { color: var(--violet); }
-
-  .hero h1 {
-    font-family: var(--font-serif);
-    font-weight: 600;
-    font-size: clamp(2.4rem, 5.4vw, 3.7rem);
-    margin: 0 0 22px;
-    padding: 0.15em 0;
-    letter-spacing: -0.01em;
-    line-height: 1.28;
-    background: linear-gradient(180deg, var(--text-bright) 40%, var(--text) 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  .hero h1 em {
-    font-style: normal;
-    background: linear-gradient(100deg, var(--accent) 10%, var(--accent-2) 90%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  .hero p.lead {
-    font-size: 1.1rem;
-    color: var(--text-muted);
-    max-width: 660px;
-    margin: 0 auto 36px;
-  }
-
-  .cta {
-    display: flex;
-    gap: 12px;
-    justify-content: center;
-    flex-wrap: wrap;
-    margin-bottom: 64px;
-  }
+  /* ── buttons ── */
 
   .btn {
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    padding: 12px 22px;
+    height: 40px;
+    padding: 0 18px;
+    border: 1px solid var(--line-strong);
     border-radius: var(--radius);
-    font-size: 0.95rem;
-    font-weight: 600;
-    font-family: var(--font-sans);
-    border: 1px solid var(--border-bright);
-    transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
-  }
-  .btn:hover { text-decoration: none; transform: translateY(-1px); }
-
-  .btn-primary {
-    background: linear-gradient(120deg, var(--accent), var(--violet) 65%, var(--pink));
-    color: #0a0e14;
-    border: none;
-    padding: 13px 23px;
-    box-shadow: 0 8px 24px -8px rgba(167, 139, 250, 0.5);
-  }
-  .btn-primary:hover { box-shadow: 0 10px 28px -6px rgba(244, 114, 182, 0.55); }
-
-  .btn-ghost {
     background: var(--surface);
-    color: var(--text-bright);
+    color: var(--t1);
+    font: 500 14px var(--sans);
+    transition: background-color 0.15s ease, border-color 0.15s ease;
   }
-  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn:hover { border-color: var(--t3); text-decoration: none; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+  .btn-primary:hover { background: color-mix(in srgb, var(--accent) 86%, var(--t1)); border-color: transparent; }
+  .btn-sm { height: 32px; padding: 0 12px; font-size: 13px; }
 
-  /* ---------- terminal preview ---------- */
+  /* ── hero: words left, the tool itself right ── */
 
-  .terminal {
-    max-width: 640px;
-    margin: 0 auto;
-    text-align: left;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
+  .hero { padding: 72px 0 80px; }
+  .hero .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 56px; align-items: center; }
+  /* the hero line is large and light: the one display moment on the page */
+  .hero h1 { font-size: clamp(36px, 5vw, 56px); font-weight: 300; line-height: 1.12; letter-spacing: -0.015em; }
+  .hero .lead { margin-top: 20px; max-width: 52ch; color: var(--t2); font-size: 16px; }
+  .hero .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+  .hero .note { margin-top: 16px; color: var(--t3); font-size: 13px; }
+
+  .app {
     overflow: hidden;
-    box-shadow: 0 30px 60px -30px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(88, 211, 255, 0.03);
-  }
-
-  .terminal-bar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 12px 16px;
-    background: var(--surface-2);
-    border-bottom: 1px solid var(--border);
-  }
-
-  .terminal-bar .dot { width: 10px; height: 10px; border-radius: 50%; }
-  .dot-red { background: var(--danger); }
-  .dot-yellow { background: var(--warning); }
-  .dot-green { background: var(--success); }
-
-  .terminal-title {
-    margin-left: 8px;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--text-dim);
-  }
-
-  .terminal-body {
-    padding: 8px 0;
-  }
-
-  .t-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 18px;
-    font-family: var(--font-mono);
-    font-size: 13px;
-    border-bottom: 1px dashed var(--border);
-  }
-  .t-row:last-child { border-bottom: none; }
-
-  .t-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    flex-shrink: 0;
-  }
-  .t-dot.up { background: var(--success); box-shadow: 0 0 8px rgba(70, 209, 122, 0.6); }
-  .t-dot.warn { background: var(--warning); box-shadow: 0 0 8px rgba(227, 179, 65, 0.5); }
-  .t-dot.down { background: var(--danger); box-shadow: 0 0 8px rgba(255, 95, 86, 0.5); }
-
-  .t-name { color: var(--text-bright); }
-  .t-tag {
-    color: var(--text-dim);
-    font-size: 11px;
-    background: var(--bg-alt);
-    border: 1px solid var(--border);
-    padding: 1px 7px;
-    border-radius: 4px;
-  }
-  .t-val { margin-left: auto; color: var(--text-muted); }
-  .t-val.down { color: var(--danger); }
-  .t-val.warn { color: var(--warning); }
-
-  /* ---------- features ---------- */
-
-  section.features { padding: 88px 0 84px; }
-
-  .section-head {
-    text-align: center;
-    max-width: 560px;
-    margin: 0 auto 44px;
-  }
-
-  .section-head .kicker {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    background: linear-gradient(100deg, var(--accent), var(--violet));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    margin-bottom: 10px;
-    display: block;
-  }
-
-  .section-head h2 {
-    font-family: var(--font-serif);
-    font-weight: 600;
-    font-size: 2rem;
-    color: var(--text-bright);
-    margin: 0 0 10px;
-  }
-
-  .section-head p {
-    color: var(--text-muted);
-    margin: 0;
-  }
-
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-    gap: 18px;
-  }
-
-  .card {
     background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 26px;
-    transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    box-shadow: 0 24px 48px -24px rgb(0 0 0 / 0.45);
+    font-family: var(--sans);
   }
-  .card:hover {
-    border-color: var(--border-bright);
-    transform: translateY(-3px);
-    box-shadow: 0 16px 32px -18px rgba(0, 0, 0, 0.55);
-  }
+  .app-bar { font-family: var(--mono); display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 14px; background: var(--chrome); color: var(--t3); font-size: 12px; }
+  .app-bar b { color: var(--ok); font-weight: 500; }
+  .app-bar .path { color: var(--accent); }
+  .live { display: inline-flex; align-items: center; gap: 6px; color: var(--ok); font-size: 11px; }
+  .live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
 
-  .card .icon {
-    width: 42px;
-    height: 42px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border-radius: 10px;
-    font-size: 1.15rem;
-    margin-bottom: 16px;
-  }
+  .app-device { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); border-bottom: 1px solid var(--line); }
+  .app-device div { padding: 10px 14px; background: var(--raised); }
+  .app-device span { display: block; color: var(--t3); font-size: 11px; }
+  .app-device b { color: var(--t1); font-size: 13px; font-weight: 500; }
+  .app-device b.ok { color: var(--ok); }
 
-  .icon-cyan   { background: color-mix(in srgb, var(--accent) 16%, transparent);  color: var(--accent); }
-  .icon-violet { background: color-mix(in srgb, var(--violet) 16%, transparent);  color: var(--violet); }
-  .icon-pink   { background: color-mix(in srgb, var(--pink) 16%, transparent);    color: var(--pink); }
-  .icon-orange { background: color-mix(in srgb, var(--orange) 16%, transparent);  color: var(--orange); }
-  .icon-green  { background: color-mix(in srgb, var(--accent-2) 16%, transparent); color: var(--accent-2); }
+  .app-rows { padding: 4px; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) 64px 72px 64px; align-items: center; gap: 12px; padding: 8px 10px; font-size: 12px; }
+  .row + .row { box-shadow: 0 -1px 0 var(--line); }
+  .row.head { color: var(--t3); font-size: 11px; box-shadow: none; }
+  .row.is-down { background: color-mix(in srgb, var(--bad) 7%, var(--surface)); border-radius: 2px; }
+  .row .name { overflow: hidden; color: var(--t1); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+  .row .host { display: block; color: var(--host); font: 11px var(--mono); }
+  .row .lat { color: var(--t1); text-align: right; }
+  .row .lat small { color: var(--t3); font-size: 11px; }
+  .row.is-down .lat { color: var(--bad); }
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: 20px; padding: 0 8px; border-radius: 10px; font-size: 11px; }
+  .chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .chip.up { color: var(--ok); background: color-mix(in srgb, var(--ok) 13%, transparent); }
+  .chip.down { color: var(--bad); background: color-mix(in srgb, var(--bad) 13%, transparent); }
+  .m-ping { color: var(--violet); }
+  .m-tcp { color: var(--warn); }
+  .m-http { color: var(--accent); }
+  .m-dns { color: var(--host); }
 
-  .card.featured {
-    background: linear-gradient(160deg, rgba(167, 139, 250, 0.1), rgba(244, 114, 182, 0.05) 70%), var(--surface);
-    border-color: rgba(167, 139, 250, 0.32);
-  }
-  .card.featured .icon {
-    background: linear-gradient(135deg, var(--violet), var(--pink));
-    color: #0a0e14;
-  }
+  /* ── sections ── */
 
-  .card h3 {
-    font-family: var(--font-serif);
-    margin: 0 0 8px;
-    font-size: 1.08rem;
-    color: var(--text-bright);
-    font-weight: 600;
-  }
+  section.band { padding: 72px 0; border-top: 1px solid var(--line); }
+  .band-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 56px; margin-bottom: 40px; }
+  .band-head h2 { font-size: 30px; font-weight: 300; line-height: 1.25; letter-spacing: -0.01em; }
+  .band-head p { color: var(--t2); }
 
-  .card p {
-    margin: 0;
-    font-size: 0.92rem;
-    color: var(--text-muted);
-  }
+  .split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .side { padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+  .side h3 { display: flex; align-items: center; gap: 10px; font-size: 17px; }
+  .side h3 i { color: var(--accent); font-size: 18px; }
+  .side > p { margin: 6px 0 18px; color: var(--t3); font-size: 14px; }
+  .side ul { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+  .side li { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 16px; padding: 10px 0; font-size: 14px; }
+  .side li + li { box-shadow: 0 -1px 0 var(--line); }
+  .side li b { color: var(--t1); font-weight: 500; font-size: 14px; }
 
-  /* ---------- about ---------- */
+  .facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .fact { padding: 20px 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+  .fact h3 { font-size: 15px; }
+  .fact p { margin-top: 6px; color: var(--t3); font-size: 14px; }
 
-  section.about {
-    padding: 20px 0 90px;
-    border-top: 1px solid var(--border);
-  }
+  .limits { margin-top: 16px; padding: 20px 24px; background: color-mix(in srgb, var(--warn) 7%, var(--surface)); border: 1px solid color-mix(in srgb, var(--warn) 35%, transparent); border-radius: var(--radius); }
+  .limits h3 { color: var(--warn); font-size: 15px; }
+  .limits p { margin-top: 6px; color: var(--t2); font-size: 14px; }
 
-  section.about h2 {
-    font-family: var(--font-serif);
-    font-weight: 600;
-    font-size: 1.6rem;
-    color: var(--text-bright);
-    margin-top: 52px;
-  }
-
-  section.about h2:first-child { margin-top: 56px; }
-
-  section.about p, section.about li {
-    color: var(--text-muted);
-    font-size: 0.97rem;
-  }
-
-  code, .mono {
-    font-family: var(--font-mono);
-  }
-
-  .code-block {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 20px 22px;
-    font-family: var(--font-mono);
-    font-size: 0.85rem;
-    color: var(--text);
+  .start { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 56px; align-items: start; }
+  .start ol { margin: 0; padding-left: 20px; color: var(--t2); }
+  .start li + li { margin-top: 8px; }
+  .code {
     overflow-x: auto;
+    margin: 0;
+    padding: 20px 22px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    color: var(--t1);
+    font: 13px/1.7 var(--mono);
     white-space: pre;
   }
+  .code .cmt { color: var(--t3); }
+  .code .cmd { color: var(--host); }
 
-  .code-block .cmt { color: var(--text-dim); }
-  .code-block .go { color: var(--orange); }
+  /* ── footer ── */
 
-  /* ---------- footer ---------- */
+  footer { padding: 32px 0 48px; border-top: 1px solid var(--line); }
+  footer .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 20px; color: var(--t3); font-size: 13px; }
+  .meta span { display: inline-flex; align-items: center; gap: 6px; }
+  .meta i { color: var(--t4); }
+  .meta a, .foot-links a { color: var(--t2); }
+  .foot-links { display: flex; flex-wrap: wrap; gap: 20px; font-size: 14px; }
+  .copy { width: 100%; color: var(--t3); font-size: 13px; }
 
-  footer {
-    border-top: 1px solid var(--border);
-    padding: 32px 0 44px;
+  @media (max-width: 880px) {
+    .hero .wrap, .band-head, .start { grid-template-columns: 1fr; gap: 32px; }
+    .split, .facts { grid-template-columns: 1fr; }
+    .hero { padding: 48px 0 56px; }
   }
-
-  .meta-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    justify-content: center;
-    margin-bottom: 24px;
+  @media (max-width: 560px) {
+    .topbar nav a:not(.btn) { display: none; }
+    .app-device { grid-template-columns: 1fr; }
+    .row { grid-template-columns: minmax(0, 1fr) 60px 56px; }
+    .row > :nth-child(3) { display: none; }
+    .side li { grid-template-columns: 1fr; gap: 2px; }
   }
-
-  .meta-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 12.5px;
-    font-family: var(--font-mono);
-    color: var(--text-muted);
-    background: var(--surface);
-    border: 1px solid var(--border);
-    padding: 6px 13px;
-    border-radius: 999px;
-    transition: border-color 0.15s ease;
-  }
-  .meta-pill:hover { border-color: var(--border-bright); }
-
-  .meta-pill i { font-size: 13px; }
-  .meta-pill:nth-child(1) i { color: var(--accent); }
-  .meta-pill:nth-child(2) i { color: var(--violet); }
-  .meta-pill:nth-child(3) i { color: var(--pink); }
-  .meta-pill a { color: inherit; }
-  .meta-pill a:hover { color: var(--accent); }
-
-  footer .foot-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 10px;
-  }
-
-  footer .foot-links a {
-    color: var(--text-muted);
-    margin-left: 18px;
-    font-size: 13.5px;
-    font-weight: 500;
-  }
-  footer .foot-links a:hover { color: var(--accent); }
-
-  footer .copy {
-    color: var(--text-dim);
-    font-size: 13px;
-  }
-
-  @media (max-width: 620px) {
-    .topbar nav a:not(.star) { display: none; }
-    .hero { padding: 88px 0 44px; }
-    footer .foot-row { flex-direction: column; text-align: center; }
-    footer .foot-links a { margin: 0 9px; }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
   }
 </style>
 </head>
@@ -511,14 +239,11 @@
 
 <header class="topbar">
   <div class="wrap">
-    <div class="brand">
-      <img src="ting-ping-icon.svg" alt="TingPing">
-      <span>TingPing</span>
-    </div>
+    <span class="brand"><img src="ting-ping-icon.svg" alt=""><span><b>tingping</b>:<span class="path">~</span>$</span></span>
     <nav>
-      <a href="#features">Features</a>
-      <a href="#about">About</a>
-      <a class="star" href="https://github.com/dwaidatta/ting-ping"><i class="bi bi-github"></i> Star on GitHub</a>
+      <a href="#checks">What it checks</a>
+      <a href="#start">Quick start</a>
+      <a class="btn btn-sm" href="https://github.com/dwaidatta/ting-ping"><i class="bi bi-github"></i> GitHub</a>
     </nav>
   </div>
 </header>
@@ -526,121 +251,133 @@
 <main>
   <section class="hero">
     <div class="wrap">
-      <span class="badge"><i class="bi bi-unlock"></i> Free &amp; open source — MIT licensed</span>
-      <h1>Self-hosted network<br>monitoring, <em>live</em>.</h1>
-      <p class="lead">
-        At its core, TingPing watches the hosts and services you care about — ping, TCP, HTTP, DNS —
-        streaming every result to your browser in real time. It goes further with a built-in device
-        panel that diagnoses your own machine's network: interface, gateway, DNS, Wi‑Fi, and public IP.
-        One process, no database, no cloud, no bill.
-      </p>
-      <div class="cta">
-        <a class="btn btn-primary" href="https://github.com/dwaidatta/ting-ping">
-          <i class="bi bi-download"></i> Get started
-        </a>
-        <a class="btn btn-ghost" href="https://github.com/dwaidatta/ting-ping/releases">
-          <i class="bi bi-box-seam"></i> Releases
-        </a>
+      <div>
+        <h1>Check your network from the machine you are on.</h1>
+        <p class="lead">
+          TingPing runs on your own computer. It reads this device's network setup, and it checks
+          other hosts from this device with ping, TCP, HTTP and DNS. Results appear live in your
+          browser. One Python process, no database, no account.
+        </p>
+        <div class="cta">
+          <a class="btn btn-primary" href="#start"><i class="bi bi-terminal"></i> Run it locally</a>
+          <a class="btn" href="https://github.com/dwaidatta/ting-ping/releases"><i class="bi bi-box-seam"></i> Releases</a>
+        </div>
+        <p class="note">Free and open source, MIT license. Windows, Linux and macOS.</p>
       </div>
 
-      <div class="terminal">
-        <div class="terminal-bar">
-          <span class="dot dot-red"></span><span class="dot dot-yellow"></span><span class="dot dot-green"></span>
-          <span class="terminal-title">tingping — live monitor</span>
+      <div class="app" role="img" aria-label="Example of the TingPing monitors list, seen from this device">
+        <div class="app-bar"><span><b>tingping</b>:<span class="path">/monitor</span>$</span><span class="live">link up</span></div>
+        <div class="app-device">
+          <div><span>this device</span><b>192.168.1.20</b></div>
+          <div><span>gateway</span><b class="ok">reachable, 1 ms</b></div>
+          <div><span>internet</span><b class="ok">online, 28 ms</b></div>
         </div>
-        <div class="terminal-body">
-          <div class="t-row"><span class="t-dot up"></span><span class="t-name">api.internal.svc</span><span class="t-tag">HTTP</span><span class="t-val">42ms</span></div>
-          <div class="t-row"><span class="t-dot up"></span><span class="t-name">10.0.0.1 · gateway</span><span class="t-tag">PING</span><span class="t-val">1ms</span></div>
-          <div class="t-row"><span class="t-dot warn"></span><span class="t-name">db-primary</span><span class="t-tag">TCP:5432</span><span class="t-val warn">210ms</span></div>
-          <div class="t-row"><span class="t-dot up"></span><span class="t-name">1.1.1.1</span><span class="t-tag">DNS</span><span class="t-val">9ms</span></div>
-          <div class="t-row"><span class="t-dot down"></span><span class="t-name">vpn-edge-02</span><span class="t-tag">TCP:443</span><span class="t-val down">timeout</span></div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="features" id="features">
-    <div class="wrap">
-      <div class="section-head">
-        <span class="kicker">Why TingPing</span>
-        <h2>Everything you need, nothing you don't</h2>
-        <p>A single lightweight process gives you the visibility a full monitoring stack usually costs a SaaS bill for.</p>
-      </div>
-      <div class="grid">
-        <div class="card featured">
-          <div class="icon"><i class="bi bi-github"></i></div>
-          <h3>Open source</h3>
-          <p>MIT licensed and fully public on GitHub — read the code, fork it, self-host it forever, for free.</p>
-        </div>
-        <div class="card">
-          <div class="icon icon-cyan"><i class="bi bi-broadcast-pin"></i></div>
-          <h3>Live dashboard</h3>
-          <p>Unlimited targets, each polled on its own interval, updated instantly across every open tab.</p>
-        </div>
-        <div class="card">
-          <div class="icon icon-green"><i class="bi bi-check2-circle"></i></div>
-          <h3>Four check types</h3>
-          <p>Ping, TCP, HTTP(S), and DNS — with human-readable failure detail, not raw error codes.</p>
-        </div>
-        <div class="card">
-          <div class="icon icon-orange"><i class="bi bi-graph-up"></i></div>
-          <h3>Uptime &amp; latency</h3>
-          <p>Rolling uptime ratio and latency sparkline per target, built from in-memory history.</p>
-        </div>
-        <div class="card">
-          <div class="icon icon-violet"><i class="bi bi-hdd-network"></i></div>
-          <h3>Device panel</h3>
-          <p>Interface, IP, DHCP, DNS, Wi‑Fi, traffic, gateway reachability, and a VPN/proxy heuristic.</p>
-        </div>
-        <div class="card">
-          <div class="icon icon-pink"><i class="bi bi-shield-lock"></i></div>
-          <h3>Privacy by design</h3>
-          <p>Only target configs touch disk. Nothing leaves your network except one optional public-IP lookup.</p>
+        <div class="app-rows">
+          <div class="row head"><span>host</span><span>status</span><span>check</span><span style="text-align:right">latency</span></div>
+          <div class="row"><span class="name">router<span class="host">192.168.1.1</span></span><span><span class="chip up">up</span></span><span class="m-ping">icmp 5s</span><span class="lat">1<small>ms</small></span></div>
+          <div class="row"><span class="name">nas<span class="host">192.168.1.40:445</span></span><span><span class="chip up">up</span></span><span class="m-tcp">tcp 10s</span><span class="lat">2<small>ms</small></span></div>
+          <div class="row"><span class="name">example<span class="host">example.com</span></span><span><span class="chip up">up</span></span><span class="m-http">http 30s</span><span class="lat">41<small>ms</small></span></div>
+          <div class="row"><span class="name">resolver<span class="host">example.org</span></span><span><span class="chip up">up</span></span><span class="m-dns">dns 30s</span><span class="lat">9<small>ms</small></span></div>
+          <div class="row is-down"><span class="name">print server<span class="host">192.168.1.60:631</span></span><span><span class="chip down">down</span></span><span class="m-tcp">tcp 10s</span><span class="lat">refused</span></div>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="about" id="about">
+  <section class="band" id="checks">
     <div class="wrap">
-      <h2>Quick start</h2>
-      <div class="code-block"><span class="cmt"># clone &amp; enter</span>
-<span class="go">git</span> clone https://github.com/dwaidatta/ting-ping.git
-<span class="go">cd</span> ting-ping
+      <div class="band-head">
+        <h2>Two kinds of check, both from where you sit.</h2>
+        <p>
+          Every result is this device's point of view. When a host shows down, it means this device
+          could not reach it. The device side helps you tell whether the fault is here, at your router,
+          or further out.
+        </p>
+      </div>
 
-<span class="cmt"># set up &amp; run</span>
-<span class="go">python</span> -m venv .venv
-<span class="go">pip</span> install -r requirements.txt
-<span class="go">cp</span> .env.example .env
+      <div class="split">
+        <div class="side">
+          <h3><i class="bi bi-pc-display"></i> This device</h3>
+          <p>Read from the device TingPing runs on.</p>
+          <ul>
+            <li><b>interface</b><span>Active adapter, IP, DHCP, DNS servers, Wi‑Fi signal and traffic counters.</span></li>
+            <li><b>reachability</b><span>Whether the gateway and the internet answer, and how fast.</span></li>
+            <li><b>public identity</b><span>How the internet sees you. One optional lookup, off with <code>TP_PUBLIC_IP_LOOKUP=0</code>.</span></li>
+            <li><b>vpn / proxy</b><span>A heuristic that flags a likely VPN or proxy.</span></li>
+          </ul>
+        </div>
+        <div class="side">
+          <h3><i class="bi bi-broadcast"></i> From this device</h3>
+          <p>Sent out from this device to the hosts you choose.</p>
+          <ul>
+            <li><b>monitors</b><span>Ping, TCP, HTTP(S) and DNS on a fixed interval, with latency, uptime and the reason for each failure.</span></li>
+            <li><b>discovery</b><span>Sweep a subnet for hosts that answer, or scan one host's TCP ports.</span></li>
+            <li><b>traceroute</b><span>The hop-by-hop path to a host, IPv4 or IPv6.</span></li>
+            <li><b>resolver, speed test</b><span>Name lookups both ways, and throughput against Cloudflare or M-Lab.</span></li>
+          </ul>
+        </div>
+      </div>
 
-<span class="go">python</span> run.py</div>
-      <p style="margin-top:14px;">Open <code>http://127.0.0.1:8420</code>, click <strong>Add monitor</strong>, and watch it go live.</p>
+      <div class="limits">
+        <h3>What it is not</h3>
+        <p>
+          TingPing is not a hosted monitoring service. Checks run only while TingPing is running on
+          your machine, and history is kept in memory, so it resets when you restart. Nobody gets
+          alerted when your computer is off.
+        </p>
+      </div>
+    </div>
+  </section>
 
-      <h2>How it's built</h2>
-      <p>
-        A FastAPI backend runs one async scheduler loop per target — check, buffer the result,
-        broadcast over WebSocket, sleep, repeat. The frontend is plain HTML/CSS/JS with no build
-        step; a single WebSocket connection keeps every card, sparkline, and the device panel live.
-      </p>
+  <section class="band">
+    <div class="wrap">
+      <div class="facts">
+        <div class="fact"><h3>Stays on your machine</h3><p>Only your list of monitors is saved, to <code>data/targets.json</code>. TingPing sends nothing on its own except the optional public IP lookup. Checks contact only the hosts you point them at.</p></div>
+        <div class="fact"><h3>Readable failures</h3><p>Timeouts, refused connections, TLS and DNS errors are named in plain words, not raw codes.</p></div>
+        <div class="fact"><h3>Fits your screen</h3><p>Big, small and list views. Dark and light themes. Fonts are bundled, so the app works offline.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="start">
+    <div class="wrap start">
+      <div class="band-head" style="display:block;margin:0">
+        <h2>Quick start</h2>
+        <ol style="margin-top:16px">
+          <li>Install Python 3.10 or later.</li>
+          <li>Run the commands on the machine you want to check from.</li>
+          <li>Open <code>http://127.0.0.1:8420</code> and click <b>add monitor</b>.</li>
+        </ol>
+        <p style="margin-top:16px;color:var(--t3)">Launchers are included: <code>run_windows.ps1</code>, <code>run_windows.bat</code> and <code>run_linux.sh</code>.</p>
+      </div>
+      <pre class="code"><span class="cmt"># get the code</span>
+<span class="cmd">git</span> clone https://github.com/dwaidatta/ting-ping.git
+<span class="cmd">cd</span> ting-ping
+
+<span class="cmt"># install and configure</span>
+<span class="cmd">python</span> -m venv .venv
+<span class="cmd">pip</span> install -r requirements.txt
+<span class="cmd">cp</span> .env.example .env
+
+<span class="cmt"># run</span>
+<span class="cmd">python</span> run.py</pre>
     </div>
   </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <div class="meta-bar" id="meta-bar">
-      <span class="meta-pill"><i class="bi bi-tag"></i> <span id="meta-version">loading…</span></span>
-      <span class="meta-pill"><i class="bi bi-git"></i> <span id="meta-commit">loading…</span></span>
-      <span class="meta-pill"><i class="bi bi-clock-history"></i> <span id="meta-updated">loading…</span></span>
+    <div class="meta">
+      <span><i class="bi bi-tag"></i> <span id="meta-version">loading…</span></span>
+      <span><i class="bi bi-git"></i> <span id="meta-commit">loading…</span></span>
+      <span><i class="bi bi-clock-history"></i> <span id="meta-updated">loading…</span></span>
     </div>
-    <div class="foot-row">
-      <span class="copy">MIT Licensed &copy; <span id="year"></span> Dwaipayan Datta</span>
-      <span class="foot-links">
-        <a href="https://github.com/dwaidatta/ting-ping">Source</a>
-        <a href="https://github.com/dwaidatta/ting-ping/blob/main/LICENSE">License</a>
-        <a href="https://github.com/dwaidatta/ting-ping/issues">Issues</a>
-      </span>
-    </div>
+    <nav class="foot-links">
+      <a href="https://github.com/dwaidatta/ting-ping">Source</a>
+      <a href="https://github.com/dwaidatta/ting-ping/blob/main/LICENSE">License</a>
+      <a href="https://github.com/dwaidatta/ting-ping/issues">Issues</a>
+    </nav>
+    <p class="copy">MIT licensed &copy; <span id="year"></span> Dwaipayan Datta</p>
   </div>
 </footer>
 
